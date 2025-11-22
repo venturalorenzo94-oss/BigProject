@@ -1,0 +1,38 @@
+name: DocBot on merged PR
+
+on:
+  pull_request:
+    types: [closed] # scatta quando la PR viene chiusa
+
+jobs:
+  docbot:
+    # esegui il job SOLO se la PR è stata MERGIATA (non solo chiusa)
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout target repo (C++)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Checkout tools repo
+        uses: actions/checkout@v4
+        with:
+          # 👇 Sostituisci con il NOME REALE del repo degli script
+          repository: venturalorenzo94-oss/DocAgent
+          path: tools-repo
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run docbot on merged PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          echo "Base commit: $BASE_SHA"
+          echo "Merge commit: $MERGE_SHA"
+          python tools-repo/tools/docbot/run.py "$BASE_SHA" "$MERGE_SHA"
